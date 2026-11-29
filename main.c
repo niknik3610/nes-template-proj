@@ -137,11 +137,10 @@ void game_object_group_move(GameObjectGroup* group, char mov_vec[2]) {
     }
 }
 
-signed char move_check[2] = {0, 0};
-signed char* game_object_check_move(GameObject* object, signed char mov_vec[2]) {
+unsigned char move_check[2] = {0, 0};
+void game_object_check_move(GameObject* object, signed char mov_vec[2]) {
     move_check[X] = object->pos[X] + mov_vec[X];
     move_check[Y] = object->pos[Y] + mov_vec[Y];
-    return move_check;
 }
 
 unsigned char player_0_score;
@@ -152,7 +151,7 @@ unsigned char timer;
 
 unsigned char player_0_spawn_point[] = {0, (SCREEN_HEIGHT >> 1) - 2};
 unsigned char player_1_spawn_point[] = {SCREEN_WIDTH - 1, (SCREEN_HEIGHT >> 1) - 2};
-unsigned char ball_spawn_point[] = {2, 14};
+unsigned char ball_spawn_point[] = {5, 14};
 
 GameObject player_0_obj_0, player_0_obj_1, player_0_obj_2;
 GameObjectGroup player_0;
@@ -167,7 +166,7 @@ GameObject ball_obj;
 signed char ball_movement_vec[] = {1, 0};
 unsigned char zeroed_location[] = {0, 0};
 
-unsigned char check_player_ball_collision(signed char* ball_loc) {
+unsigned char check_player_ball_collision(unsigned char* ball_loc) {
     unsigned char player_0_collision, player_1_collision;
     for (i = 0; i < player_0.size; i++) {
         player_0_collision = ball_loc[X] == player_0.inner[i]->pos[X] 
@@ -209,12 +208,24 @@ unsigned char player_check_out_of_bounds(GameObjectGroup *player, signed char mo
     }
     else if (mov_vec[Y] < 0) {
         game_object_check_move(player->inner[0], mov_vec);
-        return move_check[Y] < 0;
+        return move_check[Y] > SCREEN_HEIGHT;
     }
 
     return 0;
 }
 
+unsigned char ball_check_out_of_bounds() {
+    return (ball_movement_vec[X] > 0 && move_check[X] >= SCREEN_WIDTH) ||
+            (ball_movement_vec[X] < 0 && move_check[X] > SCREEN_WIDTH);
+}
+
+// void reset_game_state() {
+//     p
+// }
+
+//This will wrap every 255 Frames!
+
+unsigned char game_tick;
 unsigned char main() {
 	ppu_off(); // screen off
 
@@ -254,23 +265,21 @@ unsigned char main() {
     set_vram_update(vram_buf.vram_buf);
     ppu_wait_nmi();
 
+    game_tick = 0;
     while(1) {
         ppu_wait_nmi();
-        pad_0 = pad_poll(0);
-        pad_press_to_mov_vec(pad_0, (char*) player_0_mov_vec);
-        if (!player_check_out_of_bounds(&player_0, player_0_mov_vec)) {
-            game_object_group_clear(&player_0);
-            game_object_group_move(&player_0, (char*) player_0_mov_vec);
-        }
-        
-        pad_1 = pad_poll(1);
-        pad_press_to_mov_vec(pad_1, (char*) player_1_mov_vec);
-        if (!player_check_out_of_bounds(&player_1, player_1_mov_vec)) {
-            game_object_group_clear(&player_1);
-            game_object_group_move(&player_1, (char*) player_1_mov_vec);
-        }
 
         game_object_check_move(&ball_obj, ball_movement_vec);
+        if (ball_check_out_of_bounds()) {
+            empty_obj.pos[X] = ball_obj.pos[X];
+            empty_obj.pos[Y] = ball_obj.pos[Y];
+            vram_buf_push(&vram_buf, &empty_obj);
+
+            ball_obj.pos[X] = ball_spawn_point[X]; 
+            ball_obj.pos[Y] = ball_spawn_point[Y]; 
+            ball_movement_vec[X] = 1;
+        }
+
         if (!check_player_ball_collision(move_check)) {
             game_object_move(&ball_obj, ball_movement_vec);
         }
@@ -282,7 +291,23 @@ unsigned char main() {
         vram_buf_push(&vram_buf, &empty_obj);
         vram_buf_push(&vram_buf, &ball_obj);
 
+        pad_0 = pad_poll(0);
+        pad_press_to_mov_vec(pad_0, (char*) player_0_mov_vec);
+        if (!player_check_out_of_bounds(&player_0, player_0_mov_vec) && game_tick % 2) {
+            game_object_group_clear(&player_0);
+            game_object_group_move(&player_0, (char*) player_0_mov_vec);
+        }
+        
+        pad_1 = pad_poll(1);
+        pad_press_to_mov_vec(pad_1, (char*) player_1_mov_vec);
+        if (!player_check_out_of_bounds(&player_1, player_1_mov_vec) && game_tick % 2) {
+            game_object_group_clear(&player_1);
+            game_object_group_move(&player_1, (char*) player_1_mov_vec);
+        } 
+
         vram_buf_finish(&vram_buf);
         set_vram_update(vram_buf.vram_buf);
+
+        game_tick++;
     }
 }
