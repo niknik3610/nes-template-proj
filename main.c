@@ -1,5 +1,6 @@
 #include "nesdoug/nesdoug.h"
 #include "nesdoug/neslib.h"
+#include <limits.h>
 
 #define BLACK 0x0f
 #define DK_GY 0x00
@@ -113,7 +114,7 @@ void vram_buf_finish(VramBuf* buf) {
 GameObject empty_obj;
 VramBuf vram_buf;
 /// Moves the game object & the empty object. Does not push
-void game_object_move(GameObject* obj, char mov_vec[2]) {
+void game_object_move(GameObject* obj, signed char mov_vec[2]) {
     empty_obj.pos[X] = obj->pos[X];
     empty_obj.pos[Y] = obj->pos[Y];
     obj->pos[X] += mov_vec[X];
@@ -136,6 +137,13 @@ void game_object_group_move(GameObjectGroup* group, char mov_vec[2]) {
     }
 }
 
+signed char move_check[2] = {0, 0};
+signed char* game_object_check_move(GameObject* object, signed char mov_vec[2]) {
+    move_check[X] = object->pos[X] + mov_vec[X];
+    move_check[Y] = object->pos[Y] + mov_vec[Y];
+    return move_check;
+}
+
 unsigned char player_0_score;
 unsigned char player_1_score;
 
@@ -156,22 +164,22 @@ signed char player_1_mov_vec[] = {0, 0};
 
 GameObject ball_obj;
 
-char ball_movement_vec[] = {1, 0};
+signed char ball_movement_vec[] = {1, 0};
 unsigned char zeroed_location[] = {0, 0};
 
-unsigned char check_player_ball_collision() {
+unsigned char check_player_ball_collision(signed char* ball_loc) {
     unsigned char player_0_collision, player_1_collision;
     for (i = 0; i < player_0.size; i++) {
-        player_0_collision = ball_obj.pos[X] == player_0.inner[i]->pos[X] 
-            && ball_obj.pos[Y] == player_0.inner[i]->pos[Y];
+        player_0_collision = ball_loc[X] == player_0.inner[i]->pos[X] 
+            && ball_loc[Y] == player_0.inner[i]->pos[Y];
         if (player_0_collision) {
             return 1;
         }
     }
 
     for (i = 0; i < player_1.size; i++) {
-        player_1_collision = ball_obj.pos[X] == player_1.inner[i]->pos[X] 
-            && ball_obj.pos[Y] == player_1.inner[i]->pos[Y];
+        player_1_collision = ball_loc[X] == player_1.inner[i]->pos[X] 
+            && ball_loc[Y] == player_1.inner[i]->pos[Y];
         if (player_1_collision) {
             return 1;
         }
@@ -192,7 +200,22 @@ void pad_press_to_mov_vec(unsigned char pad_press, char* out) {
         out[Y] += 1;
     }
 }
-int main() {
+
+
+unsigned char player_check_out_of_bounds(GameObjectGroup *player, signed char mov_vec[2]) {
+    if (mov_vec[Y] > 0) {
+        game_object_check_move(player->inner[2], mov_vec);
+        return move_check[Y] >= SCREEN_HEIGHT;
+    }
+    else if (mov_vec[Y] < 0) {
+        game_object_check_move(player->inner[0], mov_vec);
+        return move_check[Y] < 0;
+    }
+
+    return 0;
+}
+
+unsigned char main() {
 	ppu_off(); // screen off
 
 	pal_bg((char *)palette); //	load the BG palette
@@ -235,18 +258,24 @@ int main() {
         ppu_wait_nmi();
         pad_0 = pad_poll(0);
         pad_press_to_mov_vec(pad_0, (char*) player_0_mov_vec);
-        game_object_group_clear(&player_0);
-        game_object_group_move(&player_0, (char*) player_0_mov_vec);
-
+        if (!player_check_out_of_bounds(&player_0, player_0_mov_vec)) {
+            game_object_group_clear(&player_0);
+            game_object_group_move(&player_0, (char*) player_0_mov_vec);
+        }
+        
         pad_1 = pad_poll(1);
         pad_press_to_mov_vec(pad_1, (char*) player_1_mov_vec);
-        game_object_group_clear(&player_1);
-        game_object_group_move(&player_1, (char*) player_1_mov_vec);
+        if (!player_check_out_of_bounds(&player_1, player_1_mov_vec)) {
+            game_object_group_clear(&player_1);
+            game_object_group_move(&player_1, (char*) player_1_mov_vec);
+        }
 
-        game_object_move(&ball_obj, ball_movement_vec);
-        if (check_player_ball_collision()) {
-            ball_movement_vec[X] *= -1;
+        game_object_check_move(&ball_obj, ball_movement_vec);
+        if (!check_player_ball_collision(move_check)) {
             game_object_move(&ball_obj, ball_movement_vec);
+        }
+        else {
+            ball_movement_vec[X] *= -1;
             game_object_move(&ball_obj, ball_movement_vec);
         }
 
