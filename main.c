@@ -151,7 +151,7 @@ unsigned char timer;
 
 unsigned char player_0_spawn_point[] = {0, (SCREEN_HEIGHT >> 1) - 2};
 unsigned char player_1_spawn_point[] = {SCREEN_WIDTH - 1, (SCREEN_HEIGHT >> 1) - 2};
-unsigned char ball_spawn_point[] = {5, 14};
+unsigned char ball_spawn_point[] = {2, 14};
 
 GameObject player_0_obj_0, player_0_obj_1, player_0_obj_2;
 GameObjectGroup player_0;
