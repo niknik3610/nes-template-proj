@@ -80,11 +80,12 @@ PAD_STATET: 		.res 2
 PPU_CTRL_VAR: 		.res 1
 PPU_CTRL_VAR1: 		.res 1
 PPU_MASK_VAR: 		.res 1
-RAND_SEED: 			.res 2
+; RAND_SEED: 			.res 2
 FT_TEMP: 			.res 3
 
 TEMP: 				.res 11
 SPRID:				.res 1
+RAND_SEED:          .res 1 
 
 PAD_BUF		=TEMP+1
 
@@ -254,6 +255,7 @@ detectNTSC:
 
 	.include "nesdoug/neslib.s"
 	.include "nesdoug/nesdoug.s"
+    .include "nesdoug/nesnik.s"
 	.include "include/famitone2.s"
 	
 	

@@ -1,5 +1,6 @@
 #include "nesdoug/nesdoug.h"
 #include "nesdoug/neslib.h"
+#include "nesdoug/nesnik.h"
 #include <limits.h>
 
 #define BLACK 0x0f
@@ -278,12 +279,14 @@ unsigned char main() {
             ball_obj.pos[X] = ball_spawn_point[X]; 
             ball_obj.pos[Y] = ball_spawn_point[Y]; 
             ball_movement_vec[X] = 1;
+            ball_movement_vec[Y] = 0;
         }
 
         if (!check_player_ball_collision(move_check)) {
             game_object_move(&ball_obj, ball_movement_vec);
         }
         else {
+            ball_movement_vec[Y] = rand_8_bit(game_tick) % 1 - 1;
             ball_movement_vec[X] *= -1;
             game_object_move(&ball_obj, ball_movement_vec);
         }
