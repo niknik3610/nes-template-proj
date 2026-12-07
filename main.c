@@ -286,7 +286,7 @@ unsigned char main() {
             game_object_move(&ball_obj, ball_movement_vec);
         }
         else {
-            ball_movement_vec[Y] = rand_8_bit(game_tick) % 1 - 1;
+            // ball_movement_vec[Y] = rand_8_bit(game_tick) % 1 - 1;
             ball_movement_vec[X] *= -1;
             game_object_move(&ball_obj, ball_movement_vec);
         }
